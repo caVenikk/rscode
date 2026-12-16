@@ -1482,12 +1482,12 @@ impl Workbench {
             .when(!inactive, |area| area.track_focus(&self.editor_focus))
             .on_key_down(cx.listener(Self::editor_key_down))
             .on_key_up(cx.listener(Self::inspect_tokens_key_up))
+            .on_pinch(self.editor_pinch(model_id, cx))
             .when(!in_multi_diff, |area| {
                 area.on_scroll(cx.listener(move |workbench, event: &ScrollEvent, window, cx| match drawn {
                     Some(id) => workbench.with_code_editor(id, |workbench| workbench.editor_wheel(event, window, cx)),
                     None => workbench.editor_wheel(event, window, cx),
                 }))
-                .on_pinch(self.editor_pinch(model_id, cx))
             })
             .on_drag_move(cx.listener(|workbench, event: &DragMoveEvent<ExternalPaths>, _, cx| {
                 if !event.bounds.contains(&event.event.position) {
