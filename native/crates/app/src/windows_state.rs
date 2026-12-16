@@ -96,6 +96,8 @@ pub fn new_window_bounds(os: Os, last_active: Option<WindowBounds>, bounds: Boun
     match (dimensions.as_ref().and_then(Value::as_str).unwrap_or("default"), last_active) {
         ("maximized", _) => WindowBounds::Maximized(bounds),
         ("fullscreen", _) => WindowBounds::Fullscreen(bounds),
+        // windowsStateHandler.ts (vscode#19331): inherit only the mode of a full-screen window.
+        ("inherit" | "offset", Some(WindowBounds::Fullscreen(_))) => WindowBounds::Fullscreen(bounds),
         ("inherit", Some(inherited)) => inherited,
         ("offset", Some(WindowBounds::Windowed(inherited))) => WindowBounds::Windowed(cascade(inherited, open)),
         ("offset", Some(inherited)) => inherited,
@@ -386,8 +388,10 @@ mod tests {
         });
         let fullscreen = WindowBounds::Fullscreen(previous);
         assert_eq!(new("maximized", fullscreen), WindowBounds::Maximized(bounds));
-        assert_eq!(new("inherit", fullscreen), fullscreen);
-        assert_eq!(new("offset", fullscreen), fullscreen);
+        for dimensions in ["inherit", "offset"] {
+            assert_eq!(new(dimensions, fullscreen), WindowBounds::Fullscreen(bounds));
+            assert_eq!(new(dimensions, WindowBounds::Windowed(previous)), WindowBounds::Windowed(previous));
+        }
         assert_eq!(new("fullscreen", WindowBounds::Windowed(previous)), WindowBounds::Fullscreen(bounds));
     }
 
